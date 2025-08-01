@@ -1,0 +1,63 @@
+version: '3.5'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management # Use the image with the management plugin
+    container_name: rabbitmq
+    hostname: rabbitmq # Assign a hostname to the RabbitMQ container
+    environment:
+      RABBITMQ_DEFAULT_USER: guest # Default username
+      RABBITMQ_DEFAULT_PASS: guest # Default password (change for production)
+    ports:
+        - "5672:5672" # Standard AMQP port for client connections
+        - "15672:15672" # Management UI port
+    volumes:
+          - rabbitmq_data:/var/lib/rabbitmq/mnesia # Persist RabbitMQ data
+    restart: always 
+  fastapi:
+    build: .
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./app:/app/app
+    depends_on:
+      - db
+      - redis
+      - rabbitmq
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=fastapi_db
+      - DB_USER=fastapi_user
+      - DB_PASSWORD=fastapi_pass
+      - DATABASE_URL=postgresql://fastapi_user:fastapi_pass@db:5432/fastapi_db
+      
+
+  redis:
+    image: redis:7
+    container_name: redis
+    ports:
+      - "6379:6379"
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: fastapi_user
+      POSTGRES_PASSWORD: fastapi_pass
+      POSTGRES_DB: fastapi_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  default:
+    external: true
+    name: chat
+
+
+  
+
